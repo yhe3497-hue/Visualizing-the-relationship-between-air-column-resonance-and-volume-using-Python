@@ -1,0 +1,17 @@
+﻿import pandas as pd
+import matplotlib.pyplot as plt
+df_type = pd.read_csv(r"C:\吹的頻率.csv", encoding='Big5',engine='python',skipfooter=1)
+df_type.set_index(df_type.columns[0], inplace=True)
+plt.figure(figsize=(14, 6))
+
+
+for col in df_type.columns:
+    plt.plot(df_type.index, df_type[col], marker='o', label='吹的頻率')
+
+
+plt.title("不同水量下吹的頻率", fontsize=20)
+plt.xlabel("水量(公分)", fontsize=16)
+plt.ylabel("頻率", fontsize=16)
+plt.legend()
+plt.grid(True)
+plt.show()

@@ -1,0 +1,96 @@
+﻿import tkinter as tk
+from tkinter import messagebox
+import pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+from sklearn.linear_model import LinearRegression
+from scipy.stats import pearsonr
+
+
+df_knock = pd.read_csv(r"C:\敲的頻率.csv", encoding='Big5', engine='python', skipfooter=1)
+df_knock.set_index(df_knock.columns[0], inplace=True)
+df_knock.index = df_knock.index.astype(float)
+
+
+df_blow = pd.read_csv(r"C:\吹的頻率.csv", encoding='Big5', engine='python', skipfooter=1)
+df_blow.set_index(df_blow.columns[0], inplace=True)
+df_blow.index = df_blow.index.astype(float)
+
+
+model_knock = LinearRegression()
+model_knock.fit(df_knock.index.values.reshape(-1,1), df_knock.iloc[:,0].values)
+
+
+model_blow = LinearRegression()
+model_blow.fit(df_blow.index.values.reshape(-1,1), df_blow.iloc[:,0].values)
+
+
+root = tk.Tk()
+root.title("敲 / 吹 頻率分析介面")
+root.geometry("500x350")
+
+
+def visualize(df, title):
+    fig, ax = plt.subplots(figsize=(6, 5))
+    for col in df.columns:
+        ax.plot(df.index, df[col], marker='o', label='頻率')
+    ax.set_title(title)
+    ax.set_xlabel("水量 (公分)")
+    ax.set_ylabel("頻率")
+    ax.legend()
+    ax.grid(True)
+
+
+    plot_window = tk.Toplevel()
+    plot_window.title(title)
+    canvas = FigureCanvasTkAgg(fig, master=plot_window)
+    canvas.draw()
+    canvas.get_tk_widget().pack()
+
+
+def corr_and_predict(df, model, title):
+    top = tk.Toplevel()
+    top.title(title)
+    top.geometry("300x200")
+
+
+    # 計算相關係數（用第一欄數據）
+    r, p = pearsonr(df.index, df.iloc[:,0].values)
+    tk.Label(top, text=f"相關係數 r = {r:.3f}").pack(pady=5)
+    tk.Label(top, text=f"p 值 = {p:.4f}").pack(pady=5)
+
+
+    tk.Label(top, text="請輸入水量(cm)：").pack()
+    entry = tk.Entry(top)
+    entry.pack()
+
+
+    def predict():
+        try:
+            val = float(entry.get())
+            pred = model.predict([[val]])[0]
+            messagebox.showwarning("預測結果", f"{title} 在水量 {val} cm 時，預測頻率為：{pred:.2f}")
+        except:
+            messagebox.showerror("錯誤", "請輸入有效數字！")
+
+
+    tk.Button(top, text="預測", command=predict).pack(pady=10)
+
+
+
+
+menubar = tk.Menu(root)
+menu_knock = tk.Menu(menubar, tearoff = False)
+menu_knock.add_command(label="敲的頻率視覺化", command=lambda: visualize(df_knock, "不同水量下敲的頻率"))
+menubar.add_cascade(label="敲視覺化", menu=menu_knock)
+menu_blow = tk.Menu(menubar, tearoff = False)
+menu_blow.add_command(label="吹的頻率視覺化", command=lambda: visualize(df_blow, "不同水量下吹的頻率"))
+menubar.add_cascade(label="吹視覺化", menu=menu_blow)
+menu_corr = tk.Menu(menubar, tearoff = False)
+menu_corr.add_command(label="敲的頻率", command=lambda: corr_and_predict(df_knock, model_knock, "敲的頻率"))
+menu_corr.add_command(label="吹的頻率", command=lambda: corr_and_predict(df_blow, model_blow, "吹的頻率"))
+menubar.add_cascade(label="相關係數與預測", menu=menu_corr)
+
+
+root.config(menu=menubar)
+root.mainloop()
